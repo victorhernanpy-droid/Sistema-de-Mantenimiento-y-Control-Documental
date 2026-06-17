@@ -1,0 +1,945 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestión de Mantenimiento y Documentación Vehicular Pro</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2"></script>
+    <style>
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans antialiased">
+
+    <div class="max-w-7xl mx-auto p-4 sm:p-6 lg:p-8">
+        <header class="flex flex-col md:flex-row justify-between items-start md:items-center bg-white p-6 rounded-xl shadow-xs mb-6 gap-4">
+            <div>
+                <h1 class="text-2xl font-bold text-slate-900 flex items-center gap-2">
+                    🛠️ Sistema de Mantenimiento y Control Documental
+                </h1>
+                <p class="text-xs text-slate-500 font-medium italic mt-1 bg-slate-50 px-2.5 py-1 rounded-md inline-block border border-slate-200">
+                    Creado por victor mendoza copyright todos los derechos reservados 2026
+                </p>
+                <p class="text-sm text-slate-500 mt-2">Control de flota, choferes, conceptos en Guaraníes, alertas mecánicas y vencimientos legales.</p>
+            </div>
+            <div class="flex gap-2">
+                <button onclick="descargarCodigoHTML()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold rounded-lg shadow-xs transition flex items-center gap-1">
+                    💾 Guardar App Local
+                </button>
+                <button onclick="reiniciarSistema()" class="px-4 py-2 bg-red-600 hover:bg-red-700 text-white text-xs font-semibold rounded-lg shadow-xs transition">
+                    🚨 Resetear Base de Datos
+                </button>
+            </div>
+        </header>
+
+        <nav class="flex flex-wrap gap-2 border-b border-slate-200 pb-3 mb-6">
+            <button onclick="cambiarPestana('tab-dashboard')" id="btn-tab-dashboard" class="nav-tab px-4 py-2 font-medium text-sm rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-200 transition">📊 Dashboard Analítico</button>
+            <button onclick="cambiarPestana('tab-vehicios')" id="btn-tab-vehicios" class="nav-tab px-4 py-2 font-medium text-sm rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-200 transition">🚗 Gestionar Flota</button>
+            <button onclick="cambiarPestana('tab-operaciones')" id="btn-tab-operaciones" class="nav-tab px-4 py-2 font-medium text-sm rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-200 transition">📝 Registrar Mantenimiento</button>
+            <button onclick="cambiarPestana('tab-vencimientos')" id="btn-tab-vencimientos" class="nav-tab px-4 py-2 font-medium text-sm rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-200 transition">📄 Doc. Vencimientos</button>
+            <button onclick="cambiarPestana('tab-historial')" id="btn-tab-historial" class="nav-tab px-4 py-2 font-medium text-sm rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-200 transition">⏳ Historial / Auditoría</button>
+            <button onclick="cambiarPestana('tab-reportes')" id="btn-tab-reportes" class="nav-tab px-4 py-2 font-medium text-sm rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-200 transition">📥 Reportes e Imprimir Excel</button>
+        </nav>
+
+        <section id="tab-dashboard" class="tab-content active">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+                <div class="bg-white p-6 rounded-xl shadow-xs border-l-4 border-blue-500">
+                    <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Gasto Total del Mes</p>
+                    <h3 id="kpi-gasto-mes" class="text-3xl font-bold text-slate-900 mt-1">Gs. 0</h3>
+                    <p class="text-xs text-slate-500 mt-1">Inversión acumulada mes actual</p>
+                </div>
+                <div class="bg-white p-6 rounded-xl shadow-xs border-l-4 border-amber-500">
+                    <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Alertas Mecánicas Activas</p>
+                    <h3 id="kpi-alertas" class="text-3xl font-bold text-slate-900 mt-1">0</h3>
+                    <p class="text-xs text-slate-500 mt-1">Vehículos próximos o vencidos por KM</p>
+                </div>
+                <div class="bg-white p-6 rounded-xl shadow-xs border-l-4 border-purple-500">
+                    <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Alertas de Documentación</p>
+                    <h3 id="kpi-alertas-doc" class="text-3xl font-bold text-slate-900 mt-1">0</h3>
+                    <p class="text-xs text-slate-500 mt-1">Habilitaciones o Licencias críticas</p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+                <div class="bg-white p-4 rounded-xl shadow-xs">
+                    <h4 class="text-sm font-semibold text-slate-700 mb-4">💰 Costo de Mantenimiento por Vehículo (Gs.)</h4>
+                    <div class="relative h-64"><canvas id="chartCostos"></canvas></div>
+                </div>
+                <div class="bg-white p-4 rounded-xl shadow-xs">
+                    <h4 class="text-sm font-semibold text-slate-700 mb-4">🏪 Frecuencia de Visitas al Taller</h4>
+                    <div class="relative h-64"><canvas id="chartVisitas"></canvas></div>
+                </div>
+                <div class="bg-white p-4 rounded-xl shadow-xs">
+                    <h4 class="text-sm font-semibold text-slate-700 mb-4">🍕 Gastos por Categoría Técnica (Gs.)</h4>
+                    <div class="relative h-64"><canvas id="chartCategorias"></canvas></div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-xl shadow-xs overflow-hidden">
+                <div class="px-6 py-4 border-b border-slate-100 bg-slate-50">
+                    <h3 class="font-bold text-slate-800">⚠️ Tabla de Alerta Temprana (Próximos Vencimientos por KM)</h3>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm border-collapse">
+                        <thead>
+                            <tr class="bg-slate-100 text-slate-600 font-semibold border-b border-slate-200">
+                                <th class="p-3">Vehículo</th>
+                                <th class="p-3">Chofer Asignado</th>
+                                <th class="p-3">Kilometraje Actual</th>
+                                <th class="p-3">KM Próximo Mantenimiento</th>
+                                <th class="p-3">Estado</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabla-alertas-cuerpo"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <section id="tab-vehicios" class="tab-content">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="bg-white p-6 rounded-xl shadow-xs h-fit">
+                    <h3 class="text-lg font-bold text-slate-900 mb-4" id="titulo-form-vehiculo">🚗 Alta / Modificación de Vehículo</h3>
+                    <form id="form-vehiculo" onsubmit="guardarVehiculo(event)" class="space-y-4">
+                        <input type="hidden" id="vehiculo-id">
+                        
+                        <div class="border-b border-slate-100 pb-2">
+                            <h4 class="text-xs font-bold text-blue-600 uppercase mb-2">1. Datos Operativos</h4>
+                            <div class="space-y-3">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Identificador del Vehículo</label>
+                                    <input type="text" id="vehiculo-nombre" required placeholder="Ej: Toyota Hilux - ABC 123" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:border-blue-500">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Chofer / Conductor Asignado</label>
+                                    <input type="text" id="vehiculo-chofer" required placeholder="Ej: Juan Pérez" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:border-blue-500">
+                                </div>
+                                <div class="grid grid-cols-2 gap-2">
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Lectura KM Actual</label>
+                                        <input type="number" id="vehiculo-km" required min="0" placeholder="48500" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:border-blue-500">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Ciclo de Service (KM)</label>
+                                        <input type="number" id="vehiculo-frecuencia" required min="100" placeholder="5000" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:border-blue-500">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="border-b border-slate-100 pb-2">
+                            <h4 class="text-xs font-bold text-amber-600 uppercase mb-2">2. Habilitación Vehicular (Municipio)</h4>
+                            <div class="grid grid-cols-2 gap-2">
+                                <div>
+                                    <label class="block text-xs text-slate-600 mb-1">Fecha Emisión</label>
+                                    <input type="date" id="vehiculo-hab-emision" required class="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-xs bg-white focus:outline-none focus:border-amber-500">
+                                </div>
+                                <div>
+                                    <label class="block text-xs text-slate-600 mb-1">Fecha Vencimiento</label>
+                                    <input type="date" id="vehiculo-hab-vencimiento" required class="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-xs bg-white focus:outline-none focus:border-amber-500">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="pb-2">
+                            <h4 class="text-xs font-bold text-purple-600 uppercase mb-2">3. Licencia de Conducir (Chofer)</h4>
+                            <div class="grid grid-cols-2 gap-2">
+                                <div>
+                                    <label class="block text-xs text-slate-600 mb-1">Fecha Emisión</label>
+                                    <input type="date" id="vehiculo-lic-emision" required class="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-xs bg-white focus:outline-none focus:border-purple-500">
+                                </div>
+                                <div>
+                                    <label class="block text-xs text-slate-600 mb-1">Fecha Vencimiento</label>
+                                    <input type="date" id="vehiculo-lic-vencimiento" required class="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-xs bg-white focus:outline-none focus:border-purple-500">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="flex gap-2 pt-2">
+                            <button type="submit" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 rounded-lg transition text-sm">Guardar Registro</button>
+                            <button type="button" onclick="limpiarFormVehiculo()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-medium px-3 py-2 rounded-lg transition text-sm">Limpiar</button>
+                        </div>
+                    </form>
+                </div>
+                <div class="bg-white p-6 rounded-xl shadow-xs lg:col-span-2">
+                    <h3 class="text-lg font-bold text-slate-900 mb-4">📋 Inventario de Flota Activa</h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-sm border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 text-slate-500 uppercase text-xs font-bold border-b border-slate-200">
+                                    <th class="p-3">Vehículo / Identificador</th>
+                                    <th class="p-3">Chofer</th>
+                                    <th class="p-3">Lectura KM</th>
+                                    <th class="p-3">Ciclo Service</th>
+                                    <th class="p-3 text-right">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="lista-vehiculos-cuerpo"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="tab-operaciones" class="tab-content">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="bg-white p-6 rounded-xl shadow-xs h-fit space-y-6">
+                    <div>
+                        <h3 class="text-lg font-bold text-slate-900 mb-4" id="titulo-form-mantenimiento">📝 Registrar Operación de Mantenimiento</h3>
+                        <form id="form-mantenimiento" onsubmit="guardarMantenimiento(event)" class="space-y-4">
+                            <input type="hidden" id="mantenimiento-id">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Vehículo Intervenido</label>
+                                <select id="mant-vehiculo" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:border-blue-500 bg-white"></select>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Fecha</label>
+                                    <input type="date" id="mant-fecha" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:border-blue-500">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">KM del Registro</label>
+                                    <input type="number" id="mant-km" required min="0" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:border-blue-500">
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Tipo Mantenimiento</label>
+                                    <select id="mant-tipo" required onchange="actualizarCategoriasDinamicas()" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:border-blue-500 bg-white">
+                                        <option value="PREVENTIVO">Preventivo</option>
+                                        <option value="CORRECTIVO">Correctivo</option>
+                                        <option value="PREDICTIVO">Predictivo</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Costo Total (Gs.)</label>
+                                    <input type="number" id="mant-costo" required min="0" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:border-blue-500">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">📄 Nro. Factura Taller <span class="text-slate-400 font-normal">(Opcional)</span></label>
+                                <input type="text" id="mant-factura" placeholder="Ej: 001-002-0004562" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:border-blue-500 bg-white">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Categoría de Tarea</label>
+                                <select id="mant-categoria" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:border-blue-500 bg-white"></select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Taller / Proveedor</label>
+                                <input type="text" id="mant-taller" required placeholder="Ej: Taller Central Avanzado" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:border-blue-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Notas / Detalles Adicionales</label>
+                                <textarea id="mant-notas" rows="2" placeholder="Describa el trabajo..." class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:border-blue-500"></textarea>
+                            </div>
+                            <div class="flex gap-2 pt-2">
+                                <button type="submit" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-medium py-2 rounded-lg transition text-sm">Procesar Registro</button>
+                                <button type="button" onclick="limpiarFormMantenimiento()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-medium px-3 py-2 rounded-lg transition text-sm">Cancelar</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div class="bg-slate-50 p-4 rounded-xl border border-slate-200">
+                        <h4 class="text-xs font-bold text-slate-700 uppercase tracking-wide mb-2">➕ ¿No encuentras la tarea? Añade una personalizada</h4>
+                        <div class="space-y-2">
+                            <input type="text" id="nuevo-concepto-texto" placeholder="Ej: Cambio de Amortiguadores" class="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-xs bg-white focus:outline-none focus:border-blue-500">
+                            <button type="button" onclick="agregarConceptoPersonalizado()" class="w-full bg-slate-800 hover:bg-slate-700 text-white font-semibold py-1.5 rounded-lg text-xs transition">
+                                Insertar Concepto en la Lista
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white p-6 rounded-xl shadow-xs lg:col-span-2">
+                    <h3 class="text-lg font-bold text-slate-900 mb-4">🔧 Órdenes e Intervenciones Registradas</h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-sm border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 text-slate-500 uppercase text-xs font-bold border-b border-slate-200">
+                                    <th class="p-3">Fecha/Vehículo</th>
+                                    <th class="p-3">Categoría/Tipo</th>
+                                    <th class="p-3">Factura Contable</th>
+                                    <th class="p-3">KM Lectura</th>
+                                    <th class="p-3">Costo</th>
+                                    <th class="p-3 text-right">Gestión</th>
+                                </tr>
+                            </thead>
+                            <tbody id="lista-mantenimientos-cuerpo"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="tab-vencimientos" class="tab-content">
+            <div class="bg-white p-6 rounded-xl shadow-xs">
+                <div class="mb-6">
+                    <h3 class="text-lg font-bold text-slate-900">📄 Auditoría de Vencimientos de Documentación</h3>
+                    <p class="text-xs text-slate-500 mb-4">Monitoreo de vigencia legal para patentes municipales (Habilitación) y licencias de conducir de los choferes.</p>
+                    
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">🔍 Filtrar por Unidad / Vehículo</label>
+                            <select id="filtro-doc-vehiculo" onchange="renderizarVencimientosDocumentales()" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs bg-white focus:outline-none focus:border-blue-500">
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">📅 Filtrar por Mes de Vencimiento</label>
+                            <select id="filtro-doc-mes" onchange="renderizarVencimientosDocumentales()" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs bg-white focus:outline-none focus:border-blue-500">
+                                <option value="TODOS">-- Todos los Meses --</option>
+                                <option value="01">Enero</option><option value="02">Febrero</option><option value="03">Marzo</option>
+                                <option value="04">Abril</option><option value="05">Mayo</option><option value="06">Junio</option>
+                                <option value="07">Julio</option><option value="08">Agosto</option><option value="09">Septiembre</option>
+                                <option value="10">Octubre</option><option value="11">Noviembre</option><option value="12">Diciembre</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                    <table class="w-full text-left text-xs border-collapse">
+                        <thead>
+                            <tr class="bg-slate-700 text-white font-bold">
+                                <th class="p-3">Vehículo / Unidad</th>
+                                <th class="p-3">Chofer Asignado</th>
+                                <th class="p-3 bg-amber-800">Habilitación (Emisión)</th>
+                                <th class="p-3 bg-amber-800">Habilitación (Vencimiento)</th>
+                                <th class="p-3 bg-purple-800">Licencia Chofer (Emisión)</th>
+                                <th class="p-3 bg-purple-800">Licencia Chofer (Vencimiento)</th>
+                                <th class="p-3 text-center">Estado Legal</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabla-vencimientos-doc-cuerpo" class="divide-y divide-slate-200 bg-white text-slate-700">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <section id="tab-historial" class="tab-content">
+            <div class="bg-white p-6 rounded-xl shadow-xs">
+                <div class="flex justify-between items-center mb-4">
+                    <div>
+                        <h3 class="text-lg font-bold text-slate-900">⏳ Historial Cronológico de Auditoría del Sistema</h3>
+                        <p class="text-xs text-slate-500">Registro inalterable de operaciones CRUD realizadas en esta sesión o guardadas.</p>
+                    </div>
+                    <button onclick="limpiarHistorialCompleto()" class="text-xs bg-amber-100 hover:bg-amber-200 text-amber-800 font-semibold px-3 py-1.5 rounded-lg transition">Limpiar Bitácora</button>
+                </div>
+                <div class="overflow-y-auto max-h-[500px] border border-slate-100 rounded-lg">
+                    <table class="w-full text-left text-xs border-collapse">
+                        <thead>
+                            <tr class="bg-slate-100 text-slate-600 font-bold sticky top-0 border-b border-slate-200">
+                                <th class="p-3 w-1/4">Timestamp</th>
+                                <th class="p-3 w-1/4">Acción / Evento</th>
+                                <th class="p-3 w-2/4">Detalles del Objeto de Datos</th>
+                            </tr>
+                        </thead>
+                        <tbody id="lista-historial-cuerpo" class="divide-y divide-slate-100"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <section id="tab-reportes" class="tab-content">
+            <div class="bg-white p-6 rounded-xl shadow-xs">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center border-b border-slate-100 pb-4 mb-6 gap-4">
+                    <div>
+                        <h3 class="text-lg font-bold text-slate-900">📥 Módulo de Reportes Ejecutivos Filtrados</h3>
+                        <p class="text-xs text-slate-500">La descarga a Excel respetará exactamente los filtros activos de fecha y vehículo seleccionados.</p>
+                    </div>
+                    <button onclick="exportarFlotaMantenimientoAExcel()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-5 py-2.5 rounded-xl shadow-md transition flex items-center gap-2 text-sm">
+                        📊 Exportar Reporte Seleccionado a EXCEL (.xls)
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200 mb-6">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Filtrar por Mes</label>
+                        <select id="filtro-reporte-mes" onchange="renderizarReporteGeneral()" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs bg-white focus:outline-none focus:border-blue-500">
+                            <option value="TODOS">-- Todos los Meses --</option>
+                            <option value="01">Enero</option><option value="02">Febrero</option><option value="03">Marzo</option>
+                            <option value="04">Abril</option><option value="05">Mayo</option><option value="06">Junio</option>
+                            <option value="07">Julio</option><option value="08">Agosto</option><option value="09">Septiembre</option>
+                            <option value="10">Octubre</option><option value="11">Noviembre</option><option value="12">Diciembre</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Desde Fecha</label>
+                        <input type="date" id="filtro-reporte-desde" onchange="renderizarReporteGeneral()" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs focus:outline-none focus:border-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Hasta Fecha</label>
+                        <input type="date" id="filtro-reporte-hasta" onchange="renderizarReporteGeneral()" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs focus:outline-none focus:border-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Filtrar por Vehículo</label>
+                        <select id="filtro-reporte-vehiculo" onchange="renderizarReporteGeneral()" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs bg-white focus:outline-none focus:border-blue-500"></select>
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <input type="text" id="buscador-reporte" onkeyup="filtrarTablaReporte()" placeholder="🔍 Búsqueda rápida por palabras clave en la tabla..." class="w-full md:max-w-md px-4 py-2 border border-slate-300 rounded-xl text-sm focus:outline-none focus:border-emerald-500">
+                </div>
+
+                <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                    <table id="tabla-reporte-excel" class="w-full text-left text-xs border-collapse">
+                        <thead>
+                            <tr class="bg-slate-800 text-white font-semibold">
+                                <th class="p-3">ID Reg</th>
+                                <th class="p-3">Vehículo</th>
+                                <th class="p-3">Chofer Asignado</th>
+                                <th class="p-3">Fecha Intervención</th>
+                                <th class="p-3">Nro. Factura</th>
+                                <th class="p-3">KM Registrado</th>
+                                <th class="p-3">Tipo de Trabajo</th>
+                                <th class="p-3">Categoría / Tarea</th>
+                                <th class="p-3">Costo</th>
+                                <th class="p-3">Taller Ejecutor</th>
+                                <th class="p-3">Notas</th>
+                            </tr>
+                        </thead>
+                        <tbody id="reporte-tabla-cuerpo" class="divide-y divide-slate-200 bg-white text-slate-700"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        Chart.register(ChartDataLabels);
+
+        function formatearMonedaPYG(valor) {
+            return "Gs. " + Math.round(valor).toLocaleString('es-PY');
+        }
+
+        function formatearFechaLatina(fechaStr) {
+            if(!fechaStr) return "-";
+            const [year, month, day] = fechaStr.split('-');
+            return `${day}/${month}/${year}`;
+        }
+
+        // --- INSTANCIACIÓN DE BASE DE DATOS LOCAL ---
+        let vehiculos = JSON.parse(localStorage.getItem('flota_vehiculos')) || [
+            { id: 1, nombre: "Toyota Hilux - ABC 123", chofer: "Carlos Rodríguez", km: 48500, frecuencia: 5000, habEmision: "2025-06-01", habVencimiento: "2026-06-30", licEmision: "2022-03-15", licVencimiento: "2027-03-15" },
+            { id: 2, nombre: "Honda CRF - Moto 1", chofer: "Marcos Gómez", km: 12200, frecuencia: 3000, habEmision: "2025-07-10", habVencimiento: "2026-07-10", licEmision: "2024-01-10", licVencimiento: "2026-08-20" }
+        ];
+
+        let mantenimientos = JSON.parse(localStorage.getItem('mantenimientos_reg')) || [];
+        let historialLogs = JSON.parse(localStorage.getItem('historial_auditoria')) || [];
+        let conceptosPersonalizados = JSON.parse(localStorage.getItem('conceptos_tecnicos')) || ["Cambio de Aceite y Filtro", "Pastillas de Freno", "Alineación y Balanceo", "Revisión Eléctrica", "Batería Nueva"];
+
+        let chartCostosObj = null;
+        let chartVisitasObj = null;
+        let chartCategoriasObj = null;
+
+        // --- SISTEMA DE PESTAÑAS ---
+        function cambiarPestana(idTab) {
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            document.querySelectorAll('.nav-tab').forEach(b => b.classList.remove('bg-slate-800', 'text-white', 'hover:bg-slate-700'));
+            
+            document.getElementById(idTab).classList.add('active');
+            document.getElementById('btn-' + idTab).classList.add('bg-slate-800', 'text-white');
+            
+            renderizarInterfaz();
+        }
+
+        function pushLog(accion, detalle) {
+            const timestamp = new Date().toLocaleString('es-PY');
+            historialLogs.unshift({ timestamp, accion, detalle });
+            localStorage.setItem('historial_auditoria', JSON.stringify(historialLogs));
+        }
+
+        // --- CRUD VEHÍCULOS ---
+        function guardarVehiculo(e) {
+            e.preventDefault();
+            const id = document.getElementById('vehiculo-id').value;
+            const nombre = document.getElementById('vehiculo-nombre').value.trim();
+            const chofer = document.getElementById('vehiculo-chofer').value.trim();
+            const km = parseInt(document.getElementById('vehiculo-km').value) || 0;
+            const frecuencia = parseInt(document.getElementById('vehiculo-frecuencia').value) || 5000;
+            
+            const habEmision = document.getElementById('vehiculo-hab-emision').value;
+            const habVencimiento = document.getElementById('vehiculo-hab-vencimiento').value;
+            const licEmision = document.getElementById('vehiculo-lic-emision').value;
+            const licVencimiento = document.getElementById('vehiculo-lic-vencimiento').value;
+
+            if(!id) {
+                const nuevoVehiculo = { id: Date.now(), nombre, chofer, km, frecuencia, habEmision, habVencimiento, licEmision, licVencimiento };
+                vehiculos.push(nuevoVehiculo);
+                pushLog("Alta Vehículo", `Se registró ${nombre} asignado a ${chofer}`);
+            } else {
+                const index = vehiculos.findIndex(v => v.id == id);
+                if(index !== -1) {
+                    vehiculos[index] = { id: parseInt(id), nombre, chofer, km, frecuencia, habEmision, habVencimiento, licEmision, licVencimiento };
+                    pushLog("Modificación Vehículo", `Se actualizaron los datos de ${nombre}`);
+                }
+            }
+            localStorage.setItem('flota_vehiculos', JSON.stringify(vehiculos));
+            limpiarFormVehiculo();
+            renderizarInterfaz();
+        }
+
+        function editarVehiculo(id) {
+            const v = vehiculos.find(veh => veh.id === id);
+            if(!v) return;
+            document.getElementById('vehiculo-id').value = v.id;
+            document.getElementById('vehiculo-nombre').value = v.nombre;
+            document.getElementById('vehiculo-chofer').value = v.chofer;
+            document.getElementById('vehiculo-km').value = v.km;
+            document.getElementById('vehiculo-frecuencia').value = v.frecuencia;
+            document.getElementById('vehiculo-hab-emision').value = v.habEmision || '';
+            document.getElementById('vehiculo-hab-vencimiento').value = v.habVencimiento || '';
+            document.getElementById('vehiculo-lic-emision').value = v.licEmision || '';
+            document.getElementById('vehiculo-lic-vencimiento').value = v.licVencimiento || '';
+
+            document.getElementById('titulo-form-vehiculo').innerText = "✏️ Modificar Unidad de Flota";
+            cambiarPestana('tab-vehicios');
+        }
+
+        function eliminarVehiculo(id) {
+            if(confirm("¿Desea dar de baja este vehículo? Se perderán las alertas vinculadas.")){
+                const index = vehiculos.findIndex(v => v.id === id);
+                if(index !== -1) {
+                    pushLog("Baja Vehículo", `Eliminado: ${vehiculos[index].nombre}`);
+                    vehiculos.splice(index, 1);
+                    localStorage.setItem('flota_vehiculos', JSON.stringify(vehiculos));
+                    renderizarInterfaz();
+                }
+            }
+        }
+
+        function limpiarFormVehiculo() {
+            document.getElementById('form-vehiculo').reset();
+            document.getElementById('vehiculo-id').value = '';
+            document.getElementById('titulo-form-vehiculo').innerText = "🚗 Alta / Modificación de Vehículo";
+        }
+
+        // --- CRUD MANTENIMIENTOS ---
+        function actualizarCategoriasDinamicas() {
+            const selectCat = document.getElementById('mant-categoria');
+            selectCat.innerHTML = '';
+            conceptosPersonalizados.forEach(c => {
+                selectCat.innerHTML += `<option value="${c}">${c}</option>`;
+            });
+        }
+
+        function agregarConceptoPersonalizado() {
+            const txt = document.getElementById('nuevo-concepto-texto').value.trim();
+            if(!txt) return;
+            if(!conceptosPersonalizados.includes(txt)) {
+                conceptosPersonalizados.push(txt);
+                localStorage.setItem('conceptos_tecnicos', JSON.stringify(conceptosPersonalizados));
+                actualizarCategoriasDinamicas();
+                document.getElementById('nuevo-concepto-texto').value = '';
+                alert("Concepto indexado!");
+            }
+        }
+
+        function guardarMantenimiento(e) {
+            e.preventDefault();
+            const id = document.getElementById('mantenimiento-id').value;
+            const vehiculoId = parseInt(document.getElementById('mant-vehiculo').value);
+            const fecha = document.getElementById('mant-fecha').value;
+            const km = parseInt(document.getElementById('mant-km').value) || 0;
+            const tipo = document.getElementById('mant-tipo').value;
+            const costo = parseFloat(document.getElementById('mant-costo').value) || 0;
+            const factura = document.getElementById('mant-factura').value.trim() || "S/F";
+            const categoria = document.getElementById('mant-categoria').value;
+            const taller = document.getElementById('mant-taller').value.trim();
+            const notas = document.getElementById('mant-notes')?.value || document.getElementById('mant-notas').value;
+
+            const veh = vehiculos.find(v => v.id === vehiculoId);
+
+            if(!id) {
+                const nuevo = { id: Date.now(), vehiculoId, fecha, km, tipo, costo, factura, categoria, taller, notas };
+                mantenimientos.push(nuevo);
+                if(veh && km > veh.km) {
+                    veh.km = km;
+                    localStorage.setItem('flota_vehiculos', JSON.stringify(vehiculos));
+                }
+                pushLog("Registro Mantenimiento", `Orden procesada para ${veh ? veh.nombre : 'ID '+vehiculoId} por ${formatearMonedaPYG(costo)}`);
+            } else {
+                const index = mantenimientos.findIndex(m => m.id == id);
+                if(index !== -1) {
+                    mantenimientos[index] = { id: parseInt(id), vehiculoId, fecha, km, tipo, costo, factura, categoria, taller, notas };
+                    pushLog("Modificación Mantenimiento", `Se editó la orden ID: ${id}`);
+                }
+            }
+
+            localStorage.setItem('mantenimientos_reg', JSON.stringify(mantenimientos));
+            limpiarFormMantenimiento();
+            renderizarInterfaz();
+        }
+
+        function eliminarMantenimiento(id) {
+            if(confirm("¿Remover esta orden contable de mantenimiento?")) {
+                const idx = mantenimientos.findIndex(m => m.id === id);
+                if(idx !== -1) {
+                    pushLog("Eliminación Mantenimiento", `Removido registro de costo Gs. ${mantenimientos[idx].costo}`);
+                    mantenimientos.splice(idx, 1);
+                    localStorage.setItem('mantenimientos_reg', JSON.stringify(mantenimientos));
+                    renderizarInterfaz();
+                }
+            }
+        }
+
+        function limpiarFormMantenimiento() {
+            document.getElementById('form-mantenimiento').reset();
+            document.getElementById('mantenimiento-id').value = '';
+            document.getElementById('titulo-form-mantenimiento').innerText = "📝 Registrar Operación de Mantenimiento";
+        }
+
+        // --- AUXILIARES SELECTS ---
+        function poblarSelectsVehiculos() {
+            const vSelect = document.getElementById('mant-vehiculo');
+            const fDoc = document.getElementById('filtro-doc-vehiculo');
+            const fRep = document.getElementById('filtro-reporte-vehiculo');
+
+            let html = vehiculos.map(v => `<option value="${v.id}">${v.nombre}</option>`).join('');
+            vSelect.innerHTML = html;
+
+            fDoc.innerHTML = `<option value="TODOS">-- Todos los Vehículos --</option>` + html;
+            fRep.innerHTML = `<option value="TODOS">-- Todos los Vehículos --</option>` + html;
+        }
+
+        // --- RENDERIZADO DE TABLAS ---
+        function renderizarTablasCore() {
+            // Tabla Inventario de Flota
+            const tbodyFlota = document.getElementById('lista-vehiculos-cuerpo');
+            tbodyFlota.innerHTML = vehiculos.map(v => `
+                <tr class="border-b border-slate-100 hover:bg-slate-50 text-xs">
+                    <td class="p-3 font-semibold text-slate-900">${v.nombre}</td>
+                    <td class="p-3">${v.chofer}</td>
+                    <td class="p-3 font-mono">${v.km.toLocaleString('es-PY')} KM</td>
+                    <td class="p-3 text-slate-500">Cada ${v.frecuencia.toLocaleString('es-PY')} KM</td>
+                    <td class="p-3 text-right space-x-1">
+                        <button onclick="editarVehiculo(${v.id})" class="px-2 py-1 bg-amber-500 text-white rounded text-[10px] font-bold hover:bg-amber-600">Editar</button>
+                        <button onclick="eliminarVehiculo(${v.id})" class="px-2 py-1 bg-red-500 text-white rounded text-[10px] font-bold hover:bg-red-600">Eliminar</button>
+                    </td>
+                </tr>
+            `).join('');
+
+            // Tabla Órdenes de Mantenimiento
+            const tbodyMant = document.getElementById('lista-mantenimientos-cuerpo');
+            tbodyMant.innerHTML = mantenimientos.map(m => {
+                const veh = vehiculos.find(v => v.id === m.vehiculoId);
+                return `
+                    <tr class="border-b border-slate-100 hover:bg-slate-50 text-xs">
+                        <td class="p-3">
+                            <div class="font-bold text-slate-900">${formatearFechaLatina(m.fecha)}</div>
+                            <div class="text-slate-500 text-[11px]">${veh ? veh.nombre : 'No asignado'}</div>
+                        </td>
+                        <td class="p-3">
+                            <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${m.tipo === 'CORRECTIVO' ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}">${m.tipo}</span>
+                            <div class="text-slate-600 mt-1">${m.categoria}</div>
+                        </td>
+                        <td class="p-3 font-mono text-slate-700">${m.factura}</td>
+                        <td class="p-3 font-mono">${m.km.toLocaleString('es-PY')} KM</td>
+                        <td class="p-3 font-bold text-slate-900">${formatearMonedaPYG(m.costo)}</td>
+                        <td class="p-3 text-right">
+                            <button onclick="eliminarMantenimiento(${m.id})" class="px-2 py-1 bg-slate-200 text-slate-700 rounded text-[10px] font-bold hover:bg-red-500 hover:text-white transition">Eliminar</button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            // Tabla Alertas Dashboard
+            const tbodyAlertas = document.getElementById('tabla-alertas-cuerpo');
+            let alertasMecanicas = 0;
+            let htmlAlertas = "";
+
+            vehiculos.forEach(v => {
+                const mantsVeh = mantenimientos.filter(m => m.vehiculoId === v.id);
+                let ultimoKmService = 0;
+                if(mantsVeh.length > 0) {
+                    ultimoKmService = Math.max(...mantsVeh.map(m => m.km));
+                }
+                const proximoService = ultimoKmService + v.frecuencia;
+                const margen = proximoService - v.km;
+
+                let badge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">Al día</span>`;
+                if(margen <= 0) {
+                    badge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-800">⚠️ SERVICE VENCIDO</span>`;
+                    alertasMecanicas++;
+                } else if(margen <= 500) {
+                    badge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">Próximo (Faltan ${margen} KM)</span>`;
+                    alertasMecanicas++;
+                }
+
+                htmlAlertas += `
+                    <tr class="border-b border-slate-100 text-xs">
+                        <td class="p-3 font-semibold">${v.nombre}</td>
+                        <td class="p-3">${v.chofer}</td>
+                        <td class="p-3 font-mono">${v.km.toLocaleString('es-PY')} KM</td>
+                        <td class="p-3 font-mono">${proximoService.toLocaleString('es-PY')} KM</td>
+                        <td class="p-3">${badge}</td>
+                    </tr>
+                `;
+            });
+            tbodyAlertas.innerHTML = htmlAlertas;
+            document.getElementById('kpi-alertas').innerText = alertasMecanicas;
+
+            // Historial Bitácora
+            const tbodyHist = document.getElementById('lista-historial-cuerpo');
+            tbodyHist.innerHTML = historialLogs.map(l => `
+                <tr class="text-[11px] hover:bg-slate-50 border-b border-slate-100">
+                    <td class="p-2 text-slate-400 font-mono">${l.timestamp}</td>
+                    <td class="p-2 font-bold text-slate-700">${l.accion}</td>
+                    <td class="p-2 text-slate-600">${l.detalle}</td>
+                </tr>
+            `).join('');
+        }
+
+        function limpiarHistorialCompleto() {
+            if(confirm("¿Vaciar registro de auditoría?")){
+                historialLogs = [];
+                localStorage.setItem('historial_auditoria', JSON.stringify([]));
+                renderizarInterfaz();
+            }
+        }
+
+        // --- SECCIÓN: ALERTA DE VENCIMIENTOS LEGALES ---
+        function renderizarVencimientosDocumentales() {
+            const vFiltro = document.getElementById('filtro-doc-vehiculo').value;
+            const mFiltro = document.getElementById('filtro-doc-mes').value;
+            const tbody = document.getElementById('tabla-vencimientos-doc-cuerpo');
+            
+            tbody.innerHTML = "";
+            let alertasDocCount = 0;
+            const hoy = new Date();
+
+            vehiculos.forEach(v => {
+                if(vFiltro !== "TODOS" && v.id != vFiltro) return;
+
+                let mesHab = v.habVencimiento ? v.habVencimiento.split('-')[1] : '';
+                let mesLic = v.licVencimiento ? v.licVencimiento.split('-')[1] : '';
+
+                if(mFiltro !== "TODOS" && mesHab !== mFiltro && mesLic !== mFiltro) return;
+
+                let estadoLegal = "🟢 Regla de Vigencia OK";
+                let rowColor = "bg-white";
+
+                const vH = v.habVencimiento ? new Date(v.habVencimiento) : null;
+                const vL = v.licVencimiento ? new Date(v.licVencimiento) : null;
+
+                if((vH && vH <= hoy) || (vL && vL <= hoy)) {
+                    estadoLegal = "🔴 DOCUMENTO VENCIDO";
+                    rowColor = "bg-rose-50/50";
+                    alertasDocCount++;
+                }
+
+                tbody.innerHTML += `
+                    <tr class="${rowColor} hover:bg-slate-50">
+                        <td class="p-3 font-semibold">${v.nombre}</td>
+                        <td class="p-3 text-slate-700">${v.chofer}</td>
+                        <td class="p-3 text-slate-500">${formatearFechaLatina(v.habEmision)}</td>
+                        <td class="p-3 font-semibold text-amber-900">${formatearFechaLatina(v.habVencimiento)}</td>
+                        <td class="p-3 text-slate-500">${formatearFechaLatina(v.licEmision)}</td>
+                        <td class="p-3 font-semibold text-purple-900">${formatearFechaLatina(v.licVencimiento)}</td>
+                        <td class="p-3 text-center font-bold text-[11px]">${estadoLegal}</td>
+                    </tr>
+                `;
+            });
+
+            document.getElementById('kpi-alertas-doc').innerText = alertasDocCount;
+        }
+
+        // --- KPI GASTOS MES ---
+        function calcularKpiGastoMensual() {
+            const ahora = new Date();
+            const mesActual = String(ahora.getMonth() + 1).padStart(2, '0');
+            const anoActual = ahora.getFullYear();
+
+            const sumatoria = mantenimientos.reduce((acc, m) => {
+                if(!m.fecha) return acc;
+                const [y, mStr] = m.fecha.split('-');
+                if(parseInt(y) === anoActual && mStr === mesActual) {
+                    return acc + m.costo;
+                }
+                return acc;
+            }, 0);
+
+            document.getElementById('kpi-gasto-mes').innerText = formatearMonedaPYG(sumatoria);
+        }
+
+        // --- DASHBOARD GRÁFICOS (CHART.JS) ---
+        function destruirYCrearGraficos() {
+            if(chartCostosObj) chartCostosObj.destroy();
+            if(chartVisitasObj) chartVisitasObj.destroy();
+            if(chartCategoriasObj) chartCategoriasObj.destroy();
+
+            // Dataset 1: Costo e Inversión por Unidad
+            const nombresVeh = vehiculos.map(v => v.nombre.split(' - ')[0]);
+            const costosData = vehiculos.map(v => {
+                return mantenimientos.filter(m => m.vehiculoId === v.id).reduce((s, m) => s + m.costo, 0);
+            });
+
+            // Dataset 2: Frecuencia de visitas
+            const visitasData = vehiculos.map(v => {
+                return mantenimientos.filter(m => m.vehiculoId === v.id).length;
+            });
+
+            // Dataset 3: Categorías Técnicas
+            let mapCategorias = {};
+            mantenimientos.forEach(m => {
+                mapCategorias[m.categoria] = (mapCategorias[m.categoria] || 0) + m.costo;
+            });
+            const labelsCat = Object.keys(mapCategorias);
+            const valoresCat = Object.values(mapCategorias);
+
+            const optionsBase = {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    datalabels: {
+                        anchor: 'end',
+                        align: 'top',
+                        font: { size: 9, weight: 'bold' },
+                        formatter: (val) => typeof val === 'number' && val > 1000 ? Math.round(val/1000)+'K' : val
+                    }
+                },
+                scales: { y: { beginAtZero: true, grid: { display: false } }, x: { grid: { display: false } } }
+            };
+
+            chartCostosObj = new Chart(document.getElementById('chartCostos'), {
+                type: 'bar',
+                data: { labels: nombresVeh, datasets: [{ data: costosData, backgroundColor: '#3b82f6', borderRadius: 6 }] },
+                options: optionsBase
+            });
+
+            chartVisitasObj = new Chart(document.getElementById('chartVisitas'), {
+                type: 'bar',
+                data: { labels: nombresVeh, datasets: [{ data: visitasData, backgroundColor: '#f59e0b', borderRadius: 6 }] },
+                options: optionsBase
+            });
+
+            chartCategoriasObj = new Chart(document.getElementById('chartCategorias'), {
+                type: 'doughnut',
+                data: { 
+                    labels: labelsCat, 
+                    datasets: [{ data: valoresCat, backgroundColor: ['#a855f7', '#ec4899', '#10b981', '#06b6d4', '#f43f5e', '#64748b'] }] 
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } }, datalabels: { display: false } }
+                }
+            });
+        }
+
+        // --- SECCIÓN: REPORTES EJECUTIVOS ---
+        function renderizarReporteGeneral() {
+            const mes = document.getElementById('filtro-reporte-mes').value;
+            const desde = document.getElementById('filtro-reporte-desde').value;
+            const hasta = document.getElementById('filtro-reporte-hasta').value;
+            const vehId = document.getElementById('filtro-reporte-vehiculo').value;
+            const tbody = document.getElementById('reporte-tabla-cuerpo');
+
+            tbody.innerHTML = "";
+
+            mantenimientos.forEach(m => {
+                const veh = vehiculos.find(v => v.id === m.vehiculoId);
+                
+                if(vehId !== "TODOS" && m.vehiculoId != vehId) return;
+                if(mes !== "TODOS") {
+                    const mMes = m.fecha ? m.fecha.split('-')[1] : '';
+                    if(mMes !== mes) return;
+                }
+                if(desde && m.fecha && m.fecha < desde) return;
+                if(hasta && m.fecha && m.fecha > hasta) return;
+
+                tbody.innerHTML += `
+                    <tr class="border-b border-slate-200 hover:bg-slate-50">
+                        <td class="p-3 font-mono">${m.id}</td>
+                        <td class="p-3 font-semibold">${veh ? veh.nombre : 'S/V'}</td>
+                        <td class="p-3">${veh ? veh.chofer : 'S/C'}</td>
+                        <td class="p-3">${formatearFechaLatina(m.fecha)}</td>
+                        <td class="p-3 font-mono">${m.factura}</td>
+                        <td class="p-3 font-mono">${m.km.toLocaleString('es-PY')}</td>
+                        <td class="p-3">${m.tipo}</td>
+                        <td class="p-3 text-blue-900">${m.categoria}</td>
+                        <td class="p-3 font-bold">${m.costo}</td>
+                        <td class="p-3">${m.taller}</td>
+                        <td class="p-3 text-slate-500">${m.notas || ''}</td>
+                    </tr>
+                `;
+            });
+        }
+
+        function filtrarTablaReporte() {
+            const buscador = document.getElementById('buscador-reporte').value.toLowerCase();
+            const filas = document.querySelectorAll('#reporte-tabla-cuerpo tr');
+
+            filas.forEach(f => {
+                const texto = f.innerText.toLowerCase();
+                f.style.display = texto.includes(buscador) ? "" : "none";
+            });
+        }
+
+        // --- EXPORTAR EXCEL NATIVO IN-APP ---
+        function exportarFlotaMantenimientoAExcel() {
+            const tabla = document.getElementById("tabla-reporte-excel");
+            let htmlExcel = `
+                <html>
+                <head><meta charset='utf-8'></head>
+                <body>
+                    <h2>Reporte Consolidado de Mantenimiento - Flota 2026</h2>
+                    <table border='1'>
+                        ${tabla.innerHTML}
+                    </table>
+                </body>
+                </html>
+            `;
+            
+            const blob = new Blob([htmlExcel], { type: 'application/vnd.ms-excel;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = `Reporte_Mantenimiento_Flota_${new Date().toISOString().split('T')[0]}.xls`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        // --- ACCIONES LOCALES DE ADMINISTRACIÓN ---
+        function descargarCodigoHTML() {
+            const blob = new Blob([document.documentElement.outerHTML], { type: 'text/html;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = "Sistema_Mantenimiento_Documental_Pro.html";
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function reiniciarSistema() {
+            if(confirm("🚨 ¿Está completamente seguro de borrar la base de datos de almacenamiento local?")){
+                localStorage.clear();
+                alert("Base de datos reseteada. Recargando aplicación.");
+                location.reload();
+            }
+        }
+
+        // --- MOTOR DE INICIALIZACIÓN ---
+        function renderizarInterfaz() {
+            calcularKpiGastoMensual();
+            renderizarTablasCore();
+            renderizarVencimientosDocumentales();
+            renderizarReporteGeneral();
+            destruirYCrearGraficos();
+        }
+
+        window.onload = function() {
+            poblarSelectsVehiculos();
+            actualizarCategoriasDinamicas();
+            renderizarInterfaz();
+        };
+    </script>
+</body>
+</html>
